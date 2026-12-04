@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>(function(){try{var t=localStorage.getItem('theme');if(t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');}catch(e){}})();</script>
+  <meta name="theme-color" content="#F1F0EB">
+  <title>TARS — Long-tail survivorship audit</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/static/favicon.ico" sizes="any">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #F1F0EB;
+      --bg-soft: #EDEAE1;
+      --surface: #FFFFFF;
+      --ink: #15171A;
+      --ink-soft: #5B5D62;
+      --ink-faint: #676A70;
+      --border: #E3E0D6;
+      --accent: #3B5FE0;
+      --accent-dim: #E9EDFC;
+      --success: #0B7A3E;
+      --success-dim: rgba(11, 122, 62, 0.10);
+      --danger: #C23A3A;
+      --danger-dim: rgba(194, 58, 58, 0.10);
+      --warning: #B45309;
+      --warning-dim: rgba(180, 83, 9, 0.12);
+      --radius-card: 14px;
+      --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    html.dark {
+      --bg: #0A0B0D;
+      --bg-soft: #15161A;
+      --surface: #1E1F24;
+      --ink: #E8E6E1;
+      --ink-soft: #9DA1A7;
+      --ink-faint: #8A909B;
+      --border: #2C2E36;
+      --accent: #93A8FF;
+      --accent-dim: rgba(147, 168, 255, 0.16);
+      --success: #34D399;
+      --success-dim: rgba(52, 211, 153, 0.14);
+      --danger: #F05555;
+      --danger-dim: rgba(240, 85, 85, 0.14);
+      --warning: #F59E0B;
+      --warning-dim: rgba(245, 158, 11, 0.14);
+    }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      padding: 40px 24px 80px;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; }
+
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; margin-bottom: 40px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand img { width: 26px; height: 26px; }
+    .brand span { font-size: 15px; }
+    .nav { display: flex; gap: 18px; font-size: 13.5px; }
+    .nav a { color: var(--ink-soft); text-decoration: none; }
+    .nav a:hover { color: var(--ink); }
+
+    h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 700; }
+    .sub { color: var(--ink-soft); font-size: 15px; margin-top: 12px; max-width: 68ch; }
+
+    .eyebrow {
+      font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--ink-faint); margin-bottom: 14px;
+    }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-card); padding: 26px 28px; margin-top: 20px;
+    }
+    .card h2 {
+      font-size: 15px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 4px;
+    }
+    .card .hint { font-size: 13px; color: var(--ink-soft); margin-bottom: 18px; }
+
+    .verdict-card { border-left: 3px solid var(--accent); }
+    .badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-family: var(--mono); font-size: 12px; font-weight: 600;
+      padding: 5px 12px; border-radius: 999px; letter-spacing: 0.02em;
+    }
+    .badge.ok { background: var(--success-dim); color: var(--success); }
+    .badge.bad { background: var(--danger-dim); color: var(--danger); }
+    .badge.warn { background: var(--warning-dim); color: var(--warning); }
+    .badge.muted { background: var(--bg-soft); color: var(--ink-soft); }
+
+    ul.reasons { list-style: none; margin-top: 16px; display: grid; gap: 10px; }
+    ul.reasons li {
+      display: flex; gap: 10px; font-size: 14px; color: var(--ink-soft);
+    }
+    ul.reasons li::before {
+      content: ""; flex: 0 0 auto; width: 5px; height: 5px; margin-top: 8px;
+      border-radius: 50%; background: var(--ink-faint);
+    }
+
+    .question {
+      font-size: 15px; color: var(--ink); border-left: 2px solid var(--border);
+      padding-left: 16px; margin-top: 14px;
+    }
+    .question em { color: var(--ink-soft); font-style: normal; }
+
+    .metrics {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 1px; background: var(--border); border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden; margin-top: 18px;
+    }
+    .metric { background: var(--surface); padding: 16px 18px; }
+    .metric .k {
+      font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.09em;
+      text-transform: uppercase; color: var(--ink-faint);
+    }
+    .metric .v { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; }
+    .metric .v small { font-size: 12px; font-weight: 500; color: var(--ink-soft); letter-spacing: 0; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 14px; }
+    /* narrow screens: wide tables scroll inside their card instead of breaking layout */
+    table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    th, td { text-align: right; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th:first-child, td:first-child { text-align: left; }
+    thead th {
+      font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--ink-faint); font-weight: 500;
+      border-bottom: 1px solid var(--border);
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    tr.rec td { background: var(--accent-dim); }
+    tr.rec td:first-child { font-weight: 600; }
+
+    .grid-bar {
+      display: inline-block; height: 6px; border-radius: 3px;
+      background: var(--ink-faint); opacity: 0.35; vertical-align: middle;
+      margin-right: 8px;
+    }
+
+    code, .mono { font-family: var(--mono); font-size: 12.5px; }
+    .seal-row {
+      display: grid; grid-template-columns: 130px 1fr; gap: 10px;
+      font-size: 13px; padding: 8px 0; border-bottom: 1px solid var(--border);
+      align-items: baseline;
+    }
+    .seal-row:last-child { border-bottom: none; }
+    .seal-row .k { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+    .seal-row .v { word-break: break-all; }
+
+    .verify-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .chip {
+      font-family: var(--mono); font-size: 11.5px; font-weight: 500;
+      padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--ink-soft); cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    input[type=text] {
+      flex: 1 1 240px; min-width: 0; font-family: var(--mono); font-size: 13px;
+      padding: 10px 13px; border: 1px solid var(--border); border-radius: 9px;
+      background: var(--bg); color: var(--ink); outline: none;
+    }
+    input[type=text]:focus { border-color: var(--accent); }
+    button {
+      font-family: var(--sans); font-size: 13px; font-weight: 600;
+      padding: 10px 18px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--ink); cursor: pointer;
+    }
+    button:hover { border-color: var(--ink-faint); }
+    button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    button.primary:hover { opacity: 0.88; }
+    button.tamper { color: var(--danger); border-color: var(--danger); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    pre {
+      font-family: var(--mono); font-size: 12px; line-height: 1.6;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 16px; overflow-x: auto; margin-top: 14px; color: var(--ink-soft);
+      max-height: 320px;
+    }
+    .result-line {
+      display: flex; align-items: center; gap: 10px; margin-top: 14px;
+      font-size: 13.5px; flex-wrap: wrap;
+    }
+    .muted { color: var(--ink-faint); font-size: 12.5px; }
+
+    .attr {
+      margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border);
+      font-size: 12.5px; color: var(--ink-faint); display: flex;
+      justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .attr a { color: var(--ink-soft); }
+
+    .caveat {
+      background: var(--bg-soft); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 16px; font-size: 13px;
+      color: var(--ink-soft); margin-top: 16px;
+    }
+    .empty { font-size: 13.5px; color: var(--ink-soft); }
+    .empty code { background: var(--bg-soft); padding: 2px 6px; border-radius: 5px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <img src="/static/tars-logomark-outline.svg" alt="">
+      <span>TARS</span>
+    </div>
+    <nav class="nav">
+      <a href="/">Home</a>
+      <a href="/dashboard">Dashboard</a>
+      <a href="/depositor">Vault</a>
+      <a href="/api/v1/longtail/audit">API</a>
+    </nav>
+  </div>
+
+  <p class="eyebrow">Long-tail survivorship audit</p>
+  <h1>Does the screen still hold on the tokens that died?</h1>
+  <p class="sub">
+    TARS rejects most Solana long-tail candidates before buying. That number is
+    only meaningful if it is measured against tokens that failed — including the
+    ones that no longer trade. Live feeds cannot show them. CoinGecko still keeps
+    their daily history, so this audit is survivorship-blind.
+  </p>
+
+  <div id="app">
+    <div class="card"><p class="empty">Loading the sealed audit…</p></div>
+  </div>
+
+  <div id="rwa-app" style="margin-top: 34px;">
+    <div class="card"><p class="empty">Loading Solana xStocks basis audit…</p></div>
+  </div>
+
+  <div class="attr">
+    <span>Data provided by <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a></span>
+    <span class="mono" id="generated"></span>
+  </div>
+</div>
+
+<script>
+const $ = (sel, root = document) => root.querySelector(sel);
+const el = (tag, cls, text) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+};
+const usd = (v) => v == null ? "n/a"
+  : v >= 1e9 ? "$" + (v / 1e9).toFixed(2) + "B"
+  : v >= 1e6 ? "$" + (v / 1e6).toFixed(2) + "M"
+  : v >= 1e3 ? "$" + (v / 1e3).toFixed(1) + "k"
+  : "$" + v.toFixed(0);
+const pct = (v) => v == null ? "n/a" : (v * 100).toFixed(1) + "%";
+const num = (v) => v == null ? "n/a" : v.toLocaleString();
+
+function verdictBadge(verdict) {
+  const map = {
+    CALIBRATED: ["ok", "Calibrated"],
+    THRESHOLD_TOO_LOOSE: ["bad", "Threshold too loose"],
+    THRESHOLD_TOO_TIGHT: ["warn", "Threshold too tight"],
+    INSUFFICIENT_SAMPLE: ["muted", "Insufficient sample"],
+  };
+  const [cls, label] = map[verdict] || ["muted", verdict || "unknown"];
+  return el("span", "badge " + cls, label);
+}
+
+function card(title, hint) {
+  const c = el("div", "card");
+  if (title) c.appendChild(el("h2", null, title));
+  if (hint) c.appendChild(el("p", "hint", hint));
+  return c;
+}
+
+function metric(k, v, small) {
+  const m = el("div", "metric");
+  m.appendChild(el("div", "k", k));
+  const val = el("div", "v", v);
+  if (small) {
+    const s = el("small", null, " " + small);
+    val.appendChild(s);
+  }
+  m.appendChild(val);
+  return m;
+}
+
+function render(a) {
+  const app = $("#app");
+  app.innerHTML = "";
+  const r = a.result, p = a.params, cov = a.coverage, src = a.source, seal = a.seal;
+
+  // Verdict
+  const v = el("div", "card verdict-card");
+  v.appendChild(el("p", "eyebrow", "Verdict"));
+  v.appendChild(verdictBadge(r.verdict));
+  const ul = el("ul", "reasons");
+  (r.reasons || []).forEach((t) => ul.appendChild(el("li", null, t)));
+  v.appendChild(ul);
+  const q = el("p", "question");
+  q.innerHTML =
+    "Of the Solana long-tail tokens that ever cleared TARS's observable entry conditions " +
+    "(market cap &ge; <strong>" + usd(p.mcap_floor) + "</strong> and <strong>" + usd(p.size_usd) +
+    "</strong> sellable at &le; <strong>" + pct(p.vol_frac) + "</strong> of daily volume), " +
+    "what fraction could <em>no longer</em> be sold at that size " +
+    "<strong>" + p.hold_days + " days</strong> later?";
+  v.appendChild(q);
+  v.appendChild(el("p", "muted",
+    "The " + p.hold_days + "-day window is MAX_HOLD_S imported from src/meme_satellite.py — " +
+    "not a number chosen for this page."));
+  app.appendChild(v);
+
+  // Coverage
+  const c1 = card("Coverage", "What the sample actually contained, before any rate is quoted.");
+  const m1 = el("div", "metrics");
+  m1.appendChild(metric("Solana tokens indexed", num(src.solana_total_known)));
+  m1.appendChild(metric("Market rows scanned", num(src.rows_scanned)));
+  m1.appendChild(metric("Tokens in sample", num(r.total)));
+  m1.appendChild(metric("Daily series used", num(cov.series_used)));
+  m1.appendChild(metric("Dead today", num(r.dead_now), "zero mcap or zero volume"));
+  c1.appendChild(m1);
+  c1.appendChild(el("div", "caveat", a.coverage_caveat || ""));
+  app.appendChild(c1);
+
+  // Result
+  const c2 = card("Result", "Denominator excludes censored tokens. Counting them either way would be a lie.");
+  const m2 = el("div", "metrics");
+  m2.appendChild(metric("Still sellable after " + p.hold_days + "d", num(r.survived)));
+  m2.appendChild(metric("Lost exitability", num(r.lost)));
+  m2.appendChild(metric("Lost rate", pct(r.lost_rate), "of " + num(r.evaluable) + " evaluable"));
+  m2.appendChild(metric("Censored", num(r.censored), "hold window not elapsed"));
+  m2.appendChild(metric("Never eligible", num(r.never_eligible)));
+  m2.appendChild(metric("Too few observations", num(r.insufficient_data)));
+  c2.appendChild(m2);
+  app.appendChild(c2);
+
+  // Grid
+  const c3 = card("Market-cap floor calibration",
+    "Each row re-runs the same measurement with a different MIN_MCAP_USD.");
+  const table = el("table");
+  const thead = el("thead");
+  const hr = el("tr");
+  ["Floor", "Admitted", "Evaluable", "Reject rate", "Lost within hold"].forEach((h) =>
+    hr.appendChild(el("th", null, h)));
+  thead.appendChild(hr);
+  table.appendChild(thead);
+  const tbody = el("tbody");
+  const maxLost = Math.max(...(r.grid || []).map((g) => g.lost_rate || 0), 0.0001);
+  (r.grid || []).forEach((g) => {
+    const tr = el("tr", g.mcap_floor === r.recommended_floor ? "rec" : null);
+    tr.appendChild(el("td", "num", usd(g.mcap_floor) + (g.mcap_floor === r.recommended_floor ? " *" : "")));
+    tr.appendChild(el("td", "num", num(g.admitted)));
+    tr.appendChild(el("td", "num", num(g.evaluable)));
+    tr.appendChild(el("td", "num", pct(g.reject_rate)));
+    const td = el("td", "num");
+    if (g.lost_rate != null) {
+      const bar = el("span", "grid-bar");
+      bar.style.width = Math.max(2, (g.lost_rate / maxLost) * 46) + "px";
+      td.appendChild(bar);
+    }
+    td.appendChild(document.createTextNode(pct(g.lost_rate)));
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  c3.appendChild(table);
+  c3.appendChild(el("p", "muted",
+    "* recommended floor: the lowest floor within 2 percentage points of the best observed rate. " +
+    "A stricter floor that buys almost nothing while rejecting twice as many tokens is a mood, not a calibration."));
+  app.appendChild(c3);
+
+  // Seal
+  const c4 = card("Seal", "Every evidence leaf is hashed into one Merkle root. Change a number and the root changes.");
+  const rows = [
+    ["Merkle root", seal.merkle_root],
+    ["Leaves", num(seal.leaf_count)],
+    ["Hash domain", seal.hash_domain],
+    ["Dataset digest", seal.dataset_digest],
+    ["Params digest", seal.params_digest],
+    ["Sealed at", new Date((seal.sealed_at || 0) * 1000).toISOString()],
+  ];
+  rows.forEach(([k, val]) => {
+    const row = el("div", "seal-row");
+    row.appendChild(el("div", "k", k));
+    row.appendChild(el("div", "v mono", val == null ? "n/a" : String(val)));
+    c4.appendChild(row);
+  });
+  app.appendChild(c4);
+
+  // Verify
+  const c5 = card("Verify a token yourself",
+    "Fetch one token's evidence leaf and its membership proof, then edit a field and watch verification fail.");
+  const vr = el("div", "verify-row");
+  const input = el("input");
+  input.type = "text";
+  input.placeholder = "coin id, e.g. " + ((a.examples || [])[0] || "bonk");
+  input.id = "coin-input";
+  const btn = el("button", "primary", "Verify leaf");
+  const tamperBtn = el("button", "tamper", "Tamper & re-verify");
+  tamperBtn.disabled = true;
+  vr.appendChild(input);
+  vr.appendChild(btn);
+  vr.appendChild(tamperBtn);
+  c5.appendChild(vr);
+
+  if ((a.examples || []).length) {
+    const chips = el("div", "chips");
+    a.examples.slice(0, 6).forEach((id) => {
+      const chip = el("button", "chip", id);
+      chip.onclick = () => { input.value = id; loadEvidence(); };
+      chips.appendChild(chip);
+    });
+    c5.appendChild(chips);
+  }
+
+  const out = el("div");
+  c5.appendChild(out);
+  app.appendChild(c5);
+
+  let current = null;
+
+  async function loadEvidence() {
+    const coin = (input.value || input.placeholder.replace("coin id, e.g. ", "")).trim();
+    out.innerHTML = "";
+    out.appendChild(el("p", "muted", "Checking " + coin + "…"));
+    try {
+      const res = await fetch("/api/v1/longtail/evidence/" + encodeURIComponent(coin));
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        out.innerHTML = "";
+        out.appendChild(el("p", "empty", body.detail || ("No evidence for " + coin)));
+        return;
+      }
+      current = await res.json();
+      drawEvidence(current, current.record);
+    } catch (e) {
+      out.innerHTML = "";
+      out.appendChild(el("p", "empty", "Request failed: " + e));
+    }
+  }
+
+  function drawEvidence(ev, record) {
+    out.innerHTML = "";
+    const line = el("div", "result-line");
+    line.appendChild(ev.verified
+      ? el("span", "badge ok", "root matches")
+      : el("span", "badge bad", "root does NOT match"));
+    line.appendChild(el("span", "muted",
+      "leaf index " + ev.index + " · domain " + ev.hash_domain));
+    out.appendChild(line);
+    const pre = el("pre");
+    pre.textContent = JSON.stringify({ record: record, proof: ev.proof, merkle_root: ev.merkle_root }, null, 2);
+    out.appendChild(pre);
+    tamperBtn.disabled = false;
+    tamperBtn.onclick = () => tamper(ev);
+  }
+
+  async function tamper(ev) {
+    const edited = Object.assign({}, ev.record);
+    if ("outcome" in edited) {
+      edited.outcome = edited.outcome === "survived" ? "lost" : "survived";
+    } else {
+      edited.observed_days = (edited.observed_days || 0) + 1;
+    }
+    const res = await fetch("/api/v1/longtail/verify", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        record: edited,
+        index: ev.index,
+        proof: ev.proof,
+        merkle_root: ev.merkle_root,
+      }),
+    });
+    const body = await res.json();
+    const line = el("div", "result-line");
+    line.appendChild(body.valid
+      ? el("span", "badge bad", "tampered record still verified — this would be a bug")
+      : el("span", "badge ok", "tampered record rejected"));
+    line.appendChild(el("span", "muted",
+      "edited field: " + Object.keys(ev.record).filter((k) => ev.record[k] !== edited[k]).join(", ")));
+    out.prepend(line);
+  }
+
+  btn.onclick = loadEvidence;
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") loadEvidence(); });
+
+  $("#generated").textContent = a.generated_at_iso ? "sealed " + a.generated_at_iso : "";
+}
+
+(async function init() {
+  try {
+    const res = await fetch("/api/v1/longtail/audit");
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      $("#app").innerHTML = "";
+      const c = card("No sealed audit on this instance");
+      const p = el("p", "empty");
+      p.innerHTML = (body.detail || "Run the audit first.") +
+        "<br><br><code>python -m src.longtail.cli --sample 250 --days 365</code>";
+      c.appendChild(p);
+      $("#app").appendChild(c);
+    } else {
+      render(await res.json());
+    }
+  } catch (e) {
+    $("#app").innerHTML = "";
+    $("#app").appendChild(el("div", "card", "Failed to load the audit: " + e));
+  }
+  await initRwaBasis();
+})();
+
+function rwaVerdictBadge(verdict) {
+  const map = {
+    BASIS_COVERS_COST: ["ok", "Basis covers cost"],
+    BASIS_TOO_THIN_FOR_COST: ["warn", "Basis too thin for cost"],
+    HIGH_DISLOCATION_RISK: ["bad", "High dislocation risk"],
+    INSUFFICIENT_DATA: ["muted", "Insufficient data"],
+  };
+  const [cls, label] = map[verdict] || ["muted", verdict || "unknown"];
+  return el("span", "badge " + cls, label);
+}
+
+function alertBadge(status) {
+  const map = {
+    ALIGNED: ["ok", "Aligned"],
+    ELEVATED: ["warn", "Elevated"],
+    DISLOCATED: ["bad", "Dislocated"],
+    NO_DATA: ["muted", "No data"],
+  };
+  const [cls, label] = map[status] || ["muted", status || "unknown"];
+  return el("span", "badge " + cls, label);
+}
+
+function renderRwa(a) {
+  const root = $("#rwa-app");
+  root.innerHTML = "";
+  const r = a.result, s = r.summary, p = a.params, seal = a.seal;
+
+  const head = el("div", "card verdict-card");
+  head.appendChild(el("p", "eyebrow", "Tokenized equities · xStocks basis & closed-market risk"));
+  head.appendChild(rwaVerdictBadge(r.verdict));
+  const ul = el("ul", "reasons");
+  (r.reasons || []).forEach((t) => ul.appendChild(el("li", null, t)));
+  head.appendChild(ul);
+  head.appendChild(el("p", "muted",
+    "Resolves docs/solana/BACKTEST.md's excluded basis-timing leg using CoinGecko xstocks-ecosystem daily history + Yahoo equity closes."));
+  root.appendChild(head);
+
+  const mCard = card("Portfolio basis summary",
+    "Open-market arbitrage basis vs. closed-market (weekend/holiday) unhedgeable NAV drift.");
+  const mg = el("div", "metrics");
+  mg.appendChild(metric("Evaluable Solana xStocks", num(s.assets_evaluable) + " / " + num(s.assets_total)));
+  mg.appendChild(metric("Median open |basis|", s.median_open_abs_basis_bps == null ? "n/a" : s.median_open_abs_basis_bps.toFixed(1) + " bps"));
+  mg.appendChild(metric("Median closed p95 drift", s.median_closed_p95_abs_basis_bps == null ? "n/a" : s.median_closed_p95_abs_basis_bps.toFixed(1) + " bps"));
+  mg.appendChild(metric("Days >= " + p.turnover_cost_bps + " bps cost", pct(s.median_pct_days_above_cost)));
+  mg.appendChild(metric("Dislocation alerts", num(s.dislocated_count), ">= " + p.alert_bps + " bps"));
+  mCard.appendChild(mg);
+  root.appendChild(mCard);
+
+  const tCard = card("Per-asset basis & closed-market dislocation",
+    "Each row aligns the Solana SPL token against its US equity close; click Inspect to verify its Merkle proof.");
+  const table = el("table");
+  const thead = el("thead");
+  const hr = el("tr");
+  ["Token", "Ref", "Token Price", "Equity Close", "Latest Basis", "Open Med", "Closed p95", "Days >= Cost", "Alert"].forEach((h) =>
+    hr.appendChild(el("th", null, h)));
+  thead.appendChild(hr);
+  table.appendChild(thead);
+  const tbody = el("tbody");
+  const out = el("div");
+  (r.assets || []).forEach((row) => {
+    const tr = el("tr");
+    const tdSym = el("td");
+    const btn = el("button", "chip", String(row.symbol || "").toUpperCase());
+    btn.title = "Verify Merkle leaf for " + row.coin_id;
+    btn.onclick = async () => {
+      out.innerHTML = "";
+      out.appendChild(el("p", "muted", "Verifying " + row.coin_id + "…"));
+      const evRes = await fetch("/api/v1/longtail/rwa-basis/" + encodeURIComponent(row.coin_id));
+      const ev = await evRes.json();
+      out.innerHTML = "";
+      const line = el("div", "result-line");
+      line.appendChild(ev.verified ? el("span", "badge ok", "root matches") : el("span", "badge bad", "root mismatch"));
+      line.appendChild(el("span", "muted", row.coin_id + " · mint " + (row.mint || "n/a")));
+      out.appendChild(line);
+      const pre = el("pre");
+      pre.textContent = JSON.stringify({ record: ev.record, proof: ev.proof, merkle_root: ev.merkle_root }, null, 2);
+      out.appendChild(pre);
+    };
+    tdSym.appendChild(btn);
+    tr.appendChild(tdSym);
+    tr.appendChild(el("td", "mono", row.underlying));
+    tr.appendChild(el("td", "num", row.latest_token_price == null ? "n/a" : "$" + row.latest_token_price.toFixed(2)));
+    tr.appendChild(el("td", "num", row.latest_ref_price == null ? "n/a" : "$" + row.latest_ref_price.toFixed(2)));
+    tr.appendChild(el("td", "num", row.latest_basis_bps == null ? "n/a" : (row.latest_basis_bps >= 0 ? "+" : "") + row.latest_basis_bps.toFixed(1) + " bps"));
+    tr.appendChild(el("td", "num", row.open_median_abs_basis_bps == null ? "n/a" : row.open_median_abs_basis_bps.toFixed(1) + " bps"));
+    tr.appendChild(el("td", "num", row.closed_p95_abs_basis_bps == null ? "n/a" : row.closed_p95_abs_basis_bps.toFixed(1) + " bps"));
+    tr.appendChild(el("td", "num", pct(row.pct_open_days_above_turnover_cost)));
+    const tdAlert = el("td");
+    tdAlert.appendChild(alertBadge(row.alert_status));
+    tr.appendChild(tdAlert);
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  tCard.appendChild(table);
+  tCard.appendChild(out);
+  if (seal && seal.merkle_root) {
+    tCard.appendChild(el("p", "muted mono", "RWA seal root: " + seal.merkle_root + " (" + num(seal.leaf_count) + " leaves)"));
+  }
+  root.appendChild(tCard);
+}
+
+async function initRwaBasis() {
+  const root = $("#rwa-app");
+  try {
+    const res = await fetch("/api/v1/longtail/rwa-basis");
+    if (!res.ok) {
+      root.innerHTML = "";
+      const c = card("Tokenized equities (xStocks) basis & closed-market risk");
+      const p = el("p", "empty");
+      p.innerHTML = "No sealed xStocks basis run on this instance yet.<br><br><code>python -m src.longtail.rwa_basis --days 180</code>";
+      c.appendChild(p);
+      root.appendChild(c);
+      return;
+    }
+    renderRwa(await res.json());
+  } catch (e) {
+    root.innerHTML = "";
+    root.appendChild(el("div", "card", "Failed to load xStocks basis audit: " + e));
+  }
+}
+</script>
+</body>
+</html>

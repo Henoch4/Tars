@@ -19,7 +19,7 @@ out-of-sample (most recent 30d).
 | Borrow/lending | +100bps/yr | PROXY — locate data is Phase-C paid; flatters carry if true cost is higher |
 | Funding | 0 | spot carry has no perp leg; DBC leg modeled via turnover fee |
 | Turnover cost | 50 / 150 / 500bps per flip | 150 ≈ DBC linear avg (~110) + live venue spread (~60); 500 ≈ stress-regime bound; 50 ≈ optimistic floor |
-| Basis timing | EXCLUDED | no token history exists publicly (xStocks live-only, pools days old); basis is measured live, not backtested |
+| Basis timing | EXCLUDED (resolved separately in `src/longtail/rwa_basis.py`) | originally excluded when xStocks pools were days old; now measured from CoinGecko `xstocks-ecosystem` daily history vs. Yahoo closes (`python -m src.longtail.rwa_basis`) |
 | Short leg | excluded (long/flat only) | no spot short in the demo vault |
 
 ## Results (net total, bps)

@@ -228,6 +228,9 @@ body {
     .position-grid {
       display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4);
     }
+    @media (max-width: 640px) {
+      .position-grid { grid-template-columns: 1fr; }
+    }
     .position-item { padding: var(--space-3); background: var(--surface-2); border-radius: var(--radius-btn); }
     .position-label { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
     .position-value { font-size: 1.1rem; font-weight: 600; margin-top: var(--space-1); }
@@ -261,6 +264,8 @@ body {
 
     /* Receipts tables (Activity tab) */
     .ledger { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    /* narrow screens: wide tables scroll inside their container instead of breaking layout */
+    .ledger { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     .ledger th {
       text-align: left; padding: var(--space-2); font-size: 0.7rem; font-weight: 600;
       text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);

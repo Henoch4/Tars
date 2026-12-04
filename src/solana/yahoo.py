@@ -23,14 +23,30 @@ import httpx
 logger = logging.getLogger(__name__)
 
 BASE = "https://query1.finance.yahoo.com"
-UNDERLYING = {"AAPLx": "AAPL", "TSLAx": "TSLA", "NVDAx": "NVDA"}
+UNDERLYING = {
+    "AAPLx": "AAPL",
+    "TSLAx": "TSLA",
+    "NVDAx": "NVDA",
+    "GOOGLX": "GOOGL",
+    "INTCX": "INTC",
+    "MSTRX": "MSTR",
+    "CRCLX": "CRCL",
+    "SPYX": "SPY",
+    "QQQX": "QQQ",
+}
 TIMEOUT = 25.0
 
 
 class YahooClient:
-    def __init__(self, base: str = BASE, timeout: float = TIMEOUT):
+    def __init__(
+        self,
+        base: str = BASE,
+        timeout: float = TIMEOUT,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ):
         self.base = base.rstrip("/")
         self.timeout = timeout
+        self._transport = transport
         self._client: httpx.AsyncClient | None = None
 
     async def close(self):
@@ -40,9 +56,11 @@ class YahooClient:
 
     async def daily(self, symbol: str, range_: str = "1y") -> dict[str, Any]:
         """Daily closes + dividend events for an xStocks symbol's underlying."""
-        underlying = UNDERLYING.get(symbol, symbol)
+        underlying = UNDERLYING.get(symbol, UNDERLYING.get(symbol.upper(), symbol))
         if self._client is None:
-            self._client = httpx.AsyncClient(timeout=self.timeout)
+            self._client = httpx.AsyncClient(
+                timeout=self.timeout, transport=self._transport
+            )
         resp = await self._client.get(
             f"{self.base}/v8/finance/chart/{underlying}",
             params={"interval": "1d", "range": range_, "events": "div,split"},

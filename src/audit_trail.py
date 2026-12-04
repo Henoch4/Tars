@@ -57,10 +57,52 @@ def _keccak(data: bytes) -> bytes:
         return hashlib.sha3_256(data).digest()
 
 
+def _canonical_value(value: Any) -> Any:
+    """Canonicalize a single JSON value so int/float equivalence doesn't
+    break the seal: ``7`` and ``7.0`` must hash identically. JS round-trips
+    (JSON.parse → JSON.stringify) turn ``7.0`` into ``7``, so both directions
+    must normalize to the same bytes."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, float):
+        if value.is_integer():
+            return int(value)
+        return value
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str):
+        return value
+    if value is None:
+        return None
+    if isinstance(value, list):
+        return [_canonical_value(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _canonical_value(v) for k, v in value.items()}
+    return str(value)
+
+
 def _canonical_record(record: dict) -> bytes:
     """Deterministic byte encoding of one audit record (leaf preimage)."""
-    return json.dumps(record, sort_keys=True, separators=(",", ":"),
-                      default=str).encode("utf-8")
+    return json.dumps(
+        _canonical_value(record), sort_keys=True, separators=(",", ":"),
+        default=str,
+    ).encode("utf-8")
+
+
+def seal_leaf(record: dict) -> bytes:
+    """Pre-hashed Merkle leaf for one canonical record.
+
+    Public wrapper over the canonical encoder + hash domain so another
+    subsystem (e.g. ``src/longtail``) can seal its own dataset with byte
+    semantics identical to the trade audit trail — one seal domain, not two.
+    Additive: no existing caller changes.
+    """
+    return _keccak(_canonical_record(record))
+
+
+def hash_domain() -> str:
+    """Public read of the resolved hash domain, for seals that record it."""
+    return _domain()
 
 
 def merkle_root(leaves: list[bytes]) -> bytes:

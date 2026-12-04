@@ -491,6 +491,17 @@ h2.in .w span{transform:none}
 .row.go.ok .pill{background:var(--mint);color:#06301c}.row.go.blk .pill{background:var(--warn);color:#fff}
 .sksec{display:grid;gap:14px}
 .sk-row{height:96px;border-radius:20px}
+
+/* Stats skeleton shimmer — resolves into counted values after boot */
+.sk{color:transparent!important;background:linear-gradient(100deg,var(--border) 30%,var(--bg) 50%,var(--border) 70%) 0 0/250% 100%;border-radius:8px;animation:sh 1.2s linear infinite;user-select:none}
+@keyframes sh{to{background-position:-150% 0}}
+
+/* Ledger pill: once the final status lands, hide the "writing" placeholder */
+.pill.done:after{content:none}
+
+/* Hero robot gentle float */
+.hero-stage img{animation:bob 5s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
 </style>
 </head>
 <body>
@@ -569,7 +580,7 @@ h2.in .w span{transform:none}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         New &middot; Shared vault in testing
       </a>
-      <h1 class="hero-anim d2"><span class="w" style="--i:0"><span>A</span></span><span class="w" style="--i:1"><span>trading</span></span><span class="w" style="--i:2"><span>robot</span></span><span class="w" style="--i:3"><span>with</span></span><span class="w" style="--i:4"><span>rules</span></span><span class="w" style="--i:5"><span>it</span></span><span class="w" style="--i:6"><span>cannot</span></span><span class="w" style="--i:7"><span>break.</span></span><span class="w" style="--i:8"><span>And</span></span><span class="w" style="--i:9"><span>it</span></span><span class="w" style="--i:10"><span>proves</span></span><span class="w" style="--i:11"><span>it,</span></span><span class="w" style="--i:12"><span>every</span></span><span class="w" style="--i:13"><span>trade.</span></span></h1>
+      <h1 class="hero-anim d2" aria-label="A trading robot with rules it cannot break. And it proves it, every trade."><span class="w" aria-hidden="true" style="--i:0"><span>A</span></span> <span class="w" aria-hidden="true" style="--i:1"><span>trading</span></span> <span class="w" aria-hidden="true" style="--i:2"><span>robot</span></span> <span class="w" aria-hidden="true" style="--i:3"><span>with</span></span> <span class="w" aria-hidden="true" style="--i:4"><span>rules</span></span> <span class="w" aria-hidden="true" style="--i:5"><span>it</span></span> <span class="w" aria-hidden="true" style="--i:6"><span>cannot</span></span> <span class="w" aria-hidden="true" style="--i:7"><span>break.</span></span> <span class="w" aria-hidden="true" style="--i:8"><span>And</span></span> <span class="w" aria-hidden="true" style="--i:9"><span>it</span></span> <span class="w" aria-hidden="true" style="--i:10"><span>proves</span></span> <span class="w" aria-hidden="true" style="--i:11"><span>it,</span></span> <span class="w" aria-hidden="true" style="--i:12"><span>every</span></span> <span class="w" aria-hidden="true" style="--i:13"><span>trade.</span></span></h1>
       <p class="sub hero-anim d3">TARS runs trading cycles on the markets. And before every single trade, it must write down what it's about to do in a public record nobody can edit. And no matter how confident it gets, it can never exceed strict limits set in advance.</p>
       <div class="hero-actions hero-anim d4">
         <a class="btn-pill" href="#waitlist">Get launch updates</a>
@@ -1067,6 +1078,7 @@ h2.in .w span{transform:none}
     <div class="footer-bottom">
       <span>&copy; 2026 TARS &mdash; Trade Audit &amp; Risk System.</span>
       <span>Live on testnet, no real money yet.</span>
+      <button class="btn" id="replay" type="button">Replay intro</button>
     </div>
   </div>
 </footer>
@@ -1254,6 +1266,10 @@ h2.in .w span{transform:none}
   } catch(e) { console.error('back-to-top init failed', e); }
 })();
 
+/* $$ / $ helpers for top-level code (the IIFE above has its own scoped copies) */
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function $(s,r){return (r||document).querySelector(s);}
+
 /* Scroll progress bar */
 window.addEventListener('scroll',function(){
   var h=document.documentElement.scrollHeight-innerHeight;
@@ -1270,7 +1286,8 @@ var io=new IntersectionObserver(function(es){
       e.target.classList.add('in');
       io.unobserve(e.target);
     }
-  }},{threshold:.18});
+  });
+},{threshold:.18});
 $$('.path-card').forEach(function(c){io.observe(c)});
 var binderIo=new IntersectionObserver(function(es){
   es.forEach(function(e){
@@ -1280,16 +1297,29 @@ var binderIo=new IntersectionObserver(function(es){
       });
       binderIo.unobserve(e.target);
     }
-  }},{threshold:.3});
+  });
+},{threshold:.3});
 binderIo.observe(document.getElementById('binder'));
 
 /* Bootstrap audit screen */
 var boot=document.getElementById('boot'),bootLines=$$(".ln",boot),bootBar=$(".bar span",boot),bootTimers=[];
-function bootFinish(){bootTimers.forEach(clearTimeout);bootTimers=[];boot.classList.add("out");body.classList.remove("booting");body.classList.add("ready");setTimeout(function(){boot.style.display="none";$$('.paper-stat b').forEach(function(b){if(b.dataset.n)requestAnimationFrame(statCount(b));}),900);}
-function bootRun(){body.classList.remove("ready");body.classList.add("booting");boot.classList.remove("out");bootLines.forEach(function(l){l.classList.remove("on","ok")});bootBar.style.transform="scaleX(0)";bootLines.forEach(function(l,i){bootTimers.push(setTimeout(function(){l.classList.add("on");bootBar.style.transform="scaleX("+((i+1)/bootLines.length)+")"},300+i*380));bootTimers.push(setTimeout(function(){l.classList.add("ok")},300+i*380+260));});bootTimers.push(setTimeout(bootFinish,300+bootLines.length*380+520));}
-document.getElementById("skip").onclick=bootFinish;
-if(reduce){bootFinish();}else{bootRun();}
+/* Count-up animation for one .paper-stat <b>; shared by statIo and bootFinish */
+function statCount(b){
+  if(b.dataset.done)return;
+  b.dataset.done='1';
+  b.classList.remove('sk');
+  var n=+b.dataset.n||0,dec=b.dataset.d?1:0,p=b.dataset.p||'',s=b.dataset.s||'',t0=null,dur=reduce?1:1200;
+  function f(t){t0=t0||t;var k=Math.min((t-t0)/dur,1),ease=1-Math.pow(1-k,4),v=n*ease;
+    b.textContent=p+(dec?(v).toFixed(dec):Math.round(v))+s;
+    if(k<1)requestAnimationFrame(f)}
+  requestAnimationFrame(f);
+}
+function bootFinish(){bootTimers.forEach(clearTimeout);bootTimers=[];boot.classList.add("out");document.body.classList.remove("booting");document.body.classList.add("ready");setTimeout((function(){boot.style.display="none";$$('.paper-stat b').forEach(function(b){statCount(b);});}),900);}
+function bootRun(){document.body.classList.remove("ready");document.body.classList.add("booting");boot.classList.remove("out");$$('.paper-stat b').forEach(function(b){b.dataset.done='';b.classList.add('sk');b.textContent=b.dataset.ph||(b.dataset.ph=b.textContent)});bootLines.forEach(function(l){l.classList.remove("on","ok")});bootBar.style.transform="scaleX(0)";bootLines.forEach(function(l,i){bootTimers.push(setTimeout(function(){l.classList.add("on");bootBar.style.transform="scaleX("+((i+1)/bootLines.length)+")"},300+i*380));bootTimers.push(setTimeout(function(){l.classList.add("ok")},300+i*380+260));});bootTimers.push(setTimeout(bootFinish,300+bootLines.length*380+520));}
 var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.getElementById("skip").onclick=bootFinish;
+document.getElementById("replay").onclick=function(){scrollTo(0,0);bootRun();};
+if(reduce){bootFinish();}else{bootRun();}
 
 /* Stats counter: count up when scrolled into view */
 var statIo=new IntersectionObserver(function(es){
@@ -1306,7 +1336,8 @@ var statIo=new IntersectionObserver(function(es){
         statIo.unobserve(e.target);
       }
     }
-  }},{threshold:.3});
+  });
+},{threshold:.3});
 $$('.paper-stat').forEach(function(c){statIo.observe(c)});
 
 $$('.paper-stat').forEach(function(c){statIo.observe(c)});
@@ -1318,7 +1349,8 @@ var ledgerIo=new IntersectionObserver(function(es){
       runLedger(0);
       ledgerIo.unobserve(e.target);
     }
-  }},{threshold:.3});
+  });
+},{threshold:.3});
 ledgerIo.observe(document.getElementById('lg'));
 
 var lgSets=[
@@ -1346,6 +1378,8 @@ function runLedger(i){
   },reduce?50:1000);
 }
 btnAgain.onclick=function(){lgCur=(lgCur+1)%lgSets.length;runLedger(lgCur);};
+/* Once the pill shows its final status, hide the CSS "writing" placeholder */
+var st=document.createElement('style');st.textContent='.pill.done:after{content:none}';document.head.appendChild(st);
 var hs=document.querySelector('.hero-stage');
 if(hs&&matchMedia('(pointer: fine)').matches){
   addEventListener('pointermove',function(e){
@@ -1405,7 +1439,8 @@ var vizIo=new IntersectionObserver(function(es){
       });
       vizIo.unobserve(e.target);
     }
-  }},{threshold:.3});
+  });
+},{threshold:.3});
 $$('.viz').forEach(function(v){vizIo.observe(v)});
 </script>
 </body>

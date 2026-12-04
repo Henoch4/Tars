@@ -156,3 +156,13 @@ Tarstrade/
 ├── manifest.json          # ASP manifest for okx.ai
 └── requirements.txt
 ```
+
+## Adjacent work (separate hackathon, separate feature)
+
+The repository also contains a **long-tail survivorship audit** (`src/longtail/`,
+`/longtail`, `/api/v1/longtail/*`) built for the Superteam Earn × CoinGecko
+"Long Tail" hackathon, after that programme's 1 Dec 2026 cutoff. It is a
+self-contained feature: nothing in the trading pipeline imports it, and it is
+documented in `README.md` and `docs/LONGTAIL_AUDIT.md`. It is listed here only
+so a reader of this document knows what the `src/longtail/` directory is.
+

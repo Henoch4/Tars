@@ -58,6 +58,7 @@ from .curator import CuratorAgent
 from .task_tray import TaskTray
 from .data_integrity import DataIntegrityGate
 from .vault_api import router as vault_router
+from .longtail.api import router as longtail_router
 from .reconciliation import read_vault_state, read_okx_balance, reconcile
 from .moove import MooveError, client_from_env
 from .settings import get_settings
@@ -78,6 +79,7 @@ _MANIFEST_PATH = pathlib.Path(__file__).resolve().parent.parent / "manifest.json
 
 app = FastAPI(title="AuditTrail Trader", version="0.1.0")
 app.include_router(vault_router)
+app.include_router(longtail_router)
 
 
 class _CycleWebSocketHub:
@@ -814,6 +816,15 @@ if _STATIC_DIR.exists():
     def depositor_page():
         return FileResponse(
             str(_STATIC_DIR / "depositor.html"),
+            headers={"cache-control": "no-store, max-age=0"},
+        )
+
+    @app.get("/longtail", include_in_schema=False)
+    def longtail_page():
+        """Survivorship audit page. UI, not API — kept out of the OpenAPI
+        schema so the manifest doctor's route equality still holds."""
+        return FileResponse(
+            str(_STATIC_DIR / "longtail.html"),
             headers={"cache-control": "no-store, max-age=0"},
         )
 

@@ -46,6 +46,9 @@ audit_log.jsonl
 test_output.txt
 test_results.txt
 
+# Pytest baseline temp dir (local test artifacts, regenerated per run)
+.pytest_basetemp/
+
 # Fetched market-data cache (scripts/fetch_history.py; refetch at any time)
 data/
 
