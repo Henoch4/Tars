@@ -17,7 +17,8 @@ pub mod trading_vault {
         let vault = &mut ctx.accounts.vault;
         vault.owner = ctx.accounts.owner.key();
         vault.agent = ctx.accounts.agent.key();
-        vault.mint = ctx.accounts.mint.key();
+        vault.asset_mint = ctx.accounts.asset_mint.key();
+        vault.share_mint = ctx.accounts.share_mint.key();
         vault.min_deposit = min_deposit;
         vault.max_tvl = max_tvl;
         vault.attest_timelock = attest_timelock;
@@ -34,19 +35,19 @@ pub mod trading_vault {
         require!(amount >= vault.min_deposit, ErrorCode::DepositTooSmall);
         require!(vault.total_assets.checked_add(amount).unwrap() <= vault.max_tvl, ErrorCode::MaxTvlExceeded);
 
-        let shares = if vault.total_shares == 0 {
-            amount
-        } else {
-            (amount as u128 * vault.total_shares as u128 / vault.total_assets as u128) as u64
-        };
+        const VIRTUAL_ASSETS: u128 = 1_000_000;
+        const VIRTUAL_SHARES: u128 = 1_000_000;
+        let shares = (amount as u128
+            * (vault.total_shares as u128 + VIRTUAL_SHARES)
+            / (vault.total_assets as u128 + VIRTUAL_ASSETS)) as u64;
         require!(shares > 0, ErrorCode::InvalidAmount);
 
         token::transfer(
             CpiContext::new(
                 ctx.accounts.token_program.to_account_info(),
                 token::Transfer {
-                    from: ctx.accounts.user_token_account.to_account_info(),
-                    to: ctx.accounts.vault_token_account.to_account_info(),
+                    from: ctx.accounts.user_asset_account.to_account_info(),
+                    to: ctx.accounts.vault_asset_account.to_account_info(),
                     authority: ctx.accounts.user.to_account_info(),
                 },
             ),
@@ -57,8 +58,8 @@ pub mod trading_vault {
             CpiContext::new_with_signer(
                 ctx.accounts.token_program.to_account_info(),
                 token::MintTo {
-                    mint: ctx.accounts.mint.to_account_info(),
-                    to: ctx.accounts.user_token_account.to_account_info(),
+                    mint: ctx.accounts.share_mint.to_account_info(),
+                    to: ctx.accounts.user_share_account.to_account_info(),
                     authority: vault.to_account_info(),
                 },
                 &[&[b"vault", vault.owner.as_ref(), &[vault.bump]]],
@@ -77,16 +78,20 @@ pub mod trading_vault {
         let vault = &mut ctx.accounts.vault;
         require!(!vault.package_open, ErrorCode::PackageOpen);
         require!(shares > 0, ErrorCode::InvalidAmount);
-        require!(shares <= ctx.accounts.user_token_account.amount, ErrorCode::InvalidAmount);
+        require!(shares <= ctx.accounts.user_share_account.amount, ErrorCode::InvalidAmount);
 
-        let amount = (shares as u128 * vault.total_assets as u128 / vault.total_shares as u128) as u64;
+        const VIRTUAL_ASSETS: u128 = 1_000_000;
+        const VIRTUAL_SHARES: u128 = 1_000_000;
+        let amount = (shares as u128
+            * (vault.total_assets as u128 + VIRTUAL_ASSETS)
+            / (vault.total_shares as u128 + VIRTUAL_SHARES)) as u64;
 
         token::burn(
             CpiContext::new(
                 ctx.accounts.token_program.to_account_info(),
                 token::Burn {
-                    mint: ctx.accounts.mint.to_account_info(),
-                    from: ctx.accounts.user_token_account.to_account_info(),
+                    mint: ctx.accounts.share_mint.to_account_info(),
+                    from: ctx.accounts.user_share_account.to_account_info(),
                     authority: ctx.accounts.user.to_account_info(),
                 },
             ),
@@ -97,8 +102,8 @@ pub mod trading_vault {
             CpiContext::new_with_signer(
                 ctx.accounts.token_program.to_account_info(),
                 token::Transfer {
-                    from: ctx.accounts.vault_token_account.to_account_info(),
-                    to: ctx.accounts.user_token_account.to_account_info(),
+                    from: ctx.accounts.vault_asset_account.to_account_info(),
+                    to: ctx.accounts.user_asset_account.to_account_info(),
                     authority: vault.to_account_info(),
                 },
                 &[&[b"vault", vault.owner.as_ref(), &[vault.bump]]],
@@ -163,7 +168,8 @@ pub struct Initialize<'info> {
     #[account(mut)]
     pub owner: Signer<'info>,
     pub agent: Signer<'info>,
-    pub mint: Account<'info, Mint>,
+    pub asset_mint: Account<'info, Mint>,
+    pub share_mint: Account<'info, Mint>,
     pub system_program: Program<'info, System>,
     pub rent: Sysvar<'info, Rent>,
 }
@@ -174,26 +180,33 @@ pub struct Deposit<'info> {
         mut,
         seeds = [b"vault", vault.owner.as_ref()],
         bump = vault.bump,
-        has_one = mint
+        has_one = asset_mint
     )]
     pub vault: Account<'info, Vault>,
     #[account(mut)]
     pub user: Signer<'info>,
     #[account(mut)]
-    pub user_token_account: Account<'info, TokenAccount>,
-    // init_if_needed: first deposit creates the vault's token account; later
-    // deposits reuse it. Address + mint + authority are all constrained, so
-    // a pre-existing account can only be the genuine vault account.
+    pub user_asset_account: Account<'info, TokenAccount>,
     #[account(
         init_if_needed,
         payer = user,
-        seeds = [b"vault_token", vault.key().as_ref()],
+        seeds = [b"vault_asset", vault.key().as_ref()],
         bump,
-        token::mint = mint,
+        token::mint = asset_mint,
         token::authority = vault,
     )]
-    pub vault_token_account: Account<'info, TokenAccount>,
-    pub mint: Account<'info, Mint>,
+    pub vault_asset_account: Account<'info, TokenAccount>,
+    pub asset_mint: Account<'info, Mint>,
+    #[account(
+        init_if_needed,
+        payer = user,
+        seeds = [b"user_share", user.key().as_ref()],
+        bump,
+        token::mint = share_mint,
+        token::authority = user,
+    )]
+    pub user_share_account: Account<'info, TokenAccount>,
+    pub share_mint: Account<'info, Mint>,
     pub token_program: Program<'info, Token>,
     pub system_program: Program<'info, System>,
 }
@@ -204,20 +217,25 @@ pub struct Withdraw<'info> {
         mut,
         seeds = [b"vault", vault.owner.as_ref()],
         bump = vault.bump,
-        has_one = mint
+        has_one = asset_mint
     )]
     pub vault: Account<'info, Vault>,
     #[account(mut)]
     pub user: Signer<'info>,
     #[account(mut)]
-    pub user_token_account: Account<'info, TokenAccount>,
+    pub user_asset_account: Account<'info, TokenAccount>,
+    #[account(mut)]
+    pub user_share_account: Account<'info, TokenAccount>,
     #[account(
         mut,
-        seeds = [b"vault_token", vault.key().as_ref()],
-        bump
+        seeds = [b"vault_asset", vault.key().as_ref()],
+        bump,
+        token::mint = asset_mint,
+        token::authority = vault,
     )]
-    pub vault_token_account: Account<'info, TokenAccount>,
-    pub mint: Account<'info, Mint>,
+    pub vault_asset_account: Account<'info, TokenAccount>,
+    pub asset_mint: Account<'info, Mint>,
+    pub share_mint: Account<'info, Mint>,
     pub token_program: Program<'info, Token>,
 }
 
@@ -248,7 +266,8 @@ pub struct SetPackageOpen<'info> {
 pub struct Vault {
     pub owner: Pubkey,
     pub agent: Pubkey,
-    pub mint: Pubkey,
+    pub asset_mint: Pubkey,
+    pub share_mint: Pubkey,
     pub min_deposit: u64,
     pub max_tvl: u64,
     pub attest_timelock: u64,

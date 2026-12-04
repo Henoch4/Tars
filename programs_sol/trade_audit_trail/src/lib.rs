@@ -9,6 +9,7 @@ pub mod trade_audit_trail {
     pub fn initialize(ctx: Context<Initialize>) -> Result<()> {
         let agent_state = &mut ctx.accounts.agent_state;
         agent_state.agent = ctx.accounts.agent.key();
+        agent_state.initialized = false;
         agent_state.max_position_usd = 0;
         agent_state.max_daily_loss_usd = 0;
         agent_state.max_leverage_bps = 0;
@@ -29,8 +30,9 @@ pub mod trade_audit_trail {
     ) -> Result<()> {
         let agent_state = &mut ctx.accounts.agent_state;
 
-        // Tightening only
-        if agent_state.max_position_usd > 0 {
+        // Tightening only — enforced once params have been initialized.
+        // Prevents the "set everything to 0 then loosen" bypass.
+        if agent_state.initialized {
             require!(max_position_usd <= agent_state.max_position_usd, ErrorCode::PosTooHigh);
             require!(max_daily_loss_usd <= agent_state.max_daily_loss_usd, ErrorCode::LossTooHigh);
             require!(max_leverage_bps <= agent_state.max_leverage_bps, ErrorCode::LevTooHigh);
@@ -41,6 +43,7 @@ pub mod trade_audit_trail {
         agent_state.max_daily_loss_usd = max_daily_loss_usd;
         agent_state.max_leverage_bps = max_leverage_bps;
         agent_state.min_confidence_bps = min_confidence_bps;
+        agent_state.initialized = true;
 
         Ok(())
     }
@@ -247,6 +250,7 @@ pub struct KillSwitch<'info> {
 #[derive(InitSpace)]
 pub struct AgentState {
     pub agent: Pubkey,
+    pub initialized: bool,
     pub max_position_usd: u64,
     pub max_daily_loss_usd: u64,
     pub max_leverage_bps: u64,

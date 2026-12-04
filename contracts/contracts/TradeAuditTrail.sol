@@ -36,6 +36,7 @@ contract TradeAuditTrail {
         uint256 maxLeverageBps;
         uint256 minConfidenceBps;
         bool    isMarketOrder;
+        bool    initialized;  // true once setRiskParams has been called at least once
     }
 
     struct ExecutionReceipt {
@@ -128,7 +129,7 @@ contract TradeAuditTrail {
     ) external {
         RiskParams storage p = agentRiskParams[msg.sender];
 
-        if (p.maxPositionSizeUsd > 0) {
+        if (p.initialized) {
             require(_maxPositionSizeUsd <= p.maxPositionSizeUsd, "pos too high");
             require(_maxDailyLossUsd <= p.maxDailyLossUsd, "loss too high");
             require(_maxLeverageBps <= p.maxLeverageBps, "lev too high");
@@ -140,6 +141,7 @@ contract TradeAuditTrail {
         p.maxLeverageBps = _maxLeverageBps;
         p.minConfidenceBps = _minConfidenceBps;
         p.isMarketOrder = false;
+        p.initialized = true;
 
         emit RiskParamsUpdated(msg.sender, p);
     }
