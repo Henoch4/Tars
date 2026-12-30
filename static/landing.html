@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark');}catch(e){}})();</script>
-<title>TARS &mdash; A trading robot with rules it cannot break</title>
+<title>Tarstrade | Compare crypto paper traders</title>
 <meta name="description" content="TARS (Trade Audit & Risk System) is an automated crypto carry agent with strict safety limits it cannot override, and a public record of every decision &mdash; written down before any trade happens.">
 <meta name="theme-color" content="#F1F0EB">
 <meta property="og:title" content="TARS &mdash; A trading robot with rules it cannot break">
-<meta property="og:description" content="Strict limits the robot can't change, and a public log of every decision before the trade happens. Live on testnet &mdash; open source, 1,600+ automated checks passing.">
+<meta property="og:description" content="Strict limits the robot can't change, and a public log of every decision before the trade happens. Live on testnet &mdash; open source, automated checks passing.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tarstrade.xyz/">
 <meta property="og:site_name" content="TARS">
@@ -517,7 +517,23 @@ h2.in .w span{transform:none}
     <div class="bar"><span></span></div>
   </div>
 </div>
-<button class="skip" id="skip">Skip intro</button>
+<button class="skip" id="skip" type="button">Skip intro</button>
+<noscript><style>#boot,#skip{display:none!important}.hero-anim,.reveal,.path-card,.product-card{opacity:1!important;transform:none!important}h1 .w span,h2 .w span{transform:none!important}</style></noscript>
+<script>
+(function(){
+  var boot=document.getElementById('boot'), skip=document.getElementById('skip');
+  function releaseIntro(){
+    boot.classList.add('out');
+    boot.style.display='none';
+    skip.style.display='none';
+    document.body.classList.remove('booting');
+    document.body.classList.add('ready');
+    document.querySelectorAll('.reveal').forEach(function(el){el.classList.add('in');});
+  }
+  skip.addEventListener('click', releaseIntro);
+  window.__introFallbackTimer=window.setTimeout(function(){if(!document.body.classList.contains('ready')) releaseIntro();}, 6000);
+})();
+</script>
 <a href="#main" class="skip-link">Skip to content</a>
 
 <div class="announce" id="announce">
@@ -580,22 +596,73 @@ h2.in .w span{transform:none}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         New &middot; Shared vault in testing
       </a>
-      <h1 class="hero-anim d2" aria-label="A trading robot with rules it cannot break. And it proves it, every trade."><span class="w" aria-hidden="true" style="--i:0"><span>A</span></span> <span class="w" aria-hidden="true" style="--i:1"><span>trading</span></span> <span class="w" aria-hidden="true" style="--i:2"><span>robot</span></span> <span class="w" aria-hidden="true" style="--i:3"><span>with</span></span> <span class="w" aria-hidden="true" style="--i:4"><span>rules</span></span> <span class="w" aria-hidden="true" style="--i:5"><span>it</span></span> <span class="w" aria-hidden="true" style="--i:6"><span>cannot</span></span> <span class="w" aria-hidden="true" style="--i:7"><span>break.</span></span> <span class="w" aria-hidden="true" style="--i:8"><span>And</span></span> <span class="w" aria-hidden="true" style="--i:9"><span>it</span></span> <span class="w" aria-hidden="true" style="--i:10"><span>proves</span></span> <span class="w" aria-hidden="true" style="--i:11"><span>it,</span></span> <span class="w" aria-hidden="true" style="--i:12"><span>every</span></span> <span class="w" aria-hidden="true" style="--i:13"><span>trade.</span></span></h1>
-      <p class="sub hero-anim d3">TARS runs trading cycles on the markets. And before every single trade, it must write down what it's about to do in a public record nobody can edit. And no matter how confident it gets, it can never exceed strict limits set in advance.</p>
+      <h1 class="hero-anim d2">Explore a virtual crypto trading floor.</h1>
+      <p class="sub hero-anim d3">Follow specialist traders using simulated money. See what they look for, what they gain or lose and why they sometimes sit out.</p>
       <div class="hero-actions hero-anim d4">
-        <a class="btn-pill" href="#waitlist">Get launch updates</a>
-        <a class="link-underline" href="#paths">See how it works &rarr;</a>
+        <a class="btn-pill" href="#traders">Compare paper traders</a>
+        <a class="link-underline" href="#paths">How decisions work &rarr;</a>
       </div>
       <div class="proof-line hero-anim d5">
-        <span><b>1,600+</b> automated checks pass</span>
-        <span>Tested strategy: <b>+13.6% net</b> in paper</span>
-        <span>Every decision <b>publicly logged</b></span>
-        <span>Spending caps <b>nobody can loosen</b></span>
+        <span>Free to explore</span><span>No wallet required</span>
       </div>
     </div>
   </div>
 </header>
 
+<section id="traders" class="paper-results">
+  <div class="container">
+    <div class="section-eyebrow">Trading floor / Paper portfolios</div>
+    <h2>Meet the traders</h2>
+    <p>These simulated results cover different budgets and periods. Open positions are excluded.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:20px;margin:28px 0">
+      <article class="road-card" style="text-align:left;min-width:0">
+        <div class="road-tag">01 / SOL contracts</div><h3 class="road-title">Funding trader</h3>
+        <p class="road-desc">Watches payments between buyers and sellers of SOL contracts. It waits for a sustained change before taking a position.</p>
+        <div id="book-funding" aria-live="polite" style="margin:22px 0;line-height:1.6">Paper results unavailable</div>
+        <details><summary style="cursor:pointer;color:var(--accent)">What could go wrong?</summary><p>A move in SOL can wipe out the payments collected.</p></details>
+      </article>
+      <article class="road-card" style="text-align:left;min-width:0">
+        <div class="road-tag">02 / Solana memecoins</div><h3 class="road-title">New coin scout</h3>
+        <p class="road-desc">Checks who holds a new coin, how much liquidity is available and what it might cost to sell.</p>
+        <div id="book-meme" aria-live="polite" style="margin:22px 0;line-height:1.6">Paper results unavailable</div>
+        <details><summary style="cursor:pointer;color:var(--accent)">What could go wrong?</summary><p>Buyers can disappear before an exit, even after screening.</p></details>
+      </article>
+    </div>
+    <button type="button" class="btn-pill" id="refreshBooks">Refresh results</button>
+    <p class="paper-note">A cycle is one market check. It can end without a trade. Paper gains do not guarantee future returns.</p>
+  </div>
+</section>
+<script>
+(() => {
+  const button = document.getElementById('refreshBooks');
+  async function refreshBooks() {
+    button.disabled = true;
+    button.textContent = 'Checking…';
+    let books = {};
+    try {
+      const response = await fetch('/api/v1/paper/traders', {cache:'no-store', signal:AbortSignal.timeout(8000)});
+      if (response.ok) books = await response.json();
+    } catch {}
+    for (const id of ['funding','meme']) {
+      const el = document.getElementById('book-' + id);
+      const book = books?.[id];
+      el.textContent = 'Paper results unavailable';
+      if (!Number.isFinite(book?.realized_usd) || !Number.isInteger(book.cycles) || !Number.isFinite(Date.parse(book.saved_at))) continue;
+      const amount = document.createElement('strong');
+      amount.style.cssText = 'display:block;font-size:2rem;font-variant-numeric:tabular-nums';
+      amount.textContent = book.realized_usd.toLocaleString('en-US',{style:'currency',currency:'USD',signDisplay:'exceptZero'});
+      const date = document.createElement('small');
+      date.style.display = 'block';
+      date.textContent = 'Saved ' + new Date(book.saved_at).toLocaleString();
+      el.replaceChildren('Realized paper profit / loss', amount, book.cycles.toLocaleString() + ' cycles' + (Number.isInteger(book.closed) ? ' · ' + book.closed + ' closed trades' : ''), date);
+    }
+    button.disabled = false;
+    button.textContent = 'Refresh results';
+  }
+  button.addEventListener('click', refreshBooks);
+  refreshBooks();
+})();
+</script>
 <section id="paths">
   <div class="container">
     <div class="section-head reveal">
@@ -660,9 +727,9 @@ h2.in .w span{transform:none}
             <li>Every strategy is replayed against years of real market history, net of fees</li>
             <li>Results are checked for skill vs luck. Lucky strategies fail</li>
             <li>Meme satellite replayed against real market data — paper-only, zero live capital</li>
-            <li>1,600+ automated checks run fully offline</li>
+            <li>automated checks run fully offline</li>
           </ul>
-          <div class="path-stats">AGENT LIVE ON REAL EXCHANGE DATA &middot; 1,600+ AUTOMATED CHECKS PASS</div>
+          <div class="path-stats">PAPER RESEARCH</div>
           <div class="viz"><svg viewBox="0 0 300 84" preserveAspectRatio="none" aria-hidden="true"><path class="cp" d="M0 72L40 64L70 68L110 50L150 54L190 36L230 40L300 12"/><path class="l2" pathLength="1" d="M0 72L40 64L70 68L110 50L150 54L190 36L230 40L300 12"/></svg></div>
           <a class="path-cta" href="https://github.com/Henoch4/Tars/blob/main/src/validation.py" target="_blank" rel="noopener">See how strategies are tested <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         </div>
@@ -827,7 +894,7 @@ h2.in .w span{transform:none}
       </a>
       <a class="bento-card bn-8 reveal" href="https://github.com/Henoch4/Tars/tree/main/tests" target="_blank" rel="noopener">
         <div class="bento-top"><span class="bento-num">08</span><span class="bento-tag">Automated<br>checks</span></div>
-        <div class="bento-bottom"><div><h3>Tests</h3><p>1,600+ checks, run offline</p></div><span class="bento-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+        <div class="bento-bottom"><div><h3>Tests</h3><p>checks, run offline</p></div><span class="bento-arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
       </a>
     </div>
   </div>
@@ -858,43 +925,7 @@ h2.in .w span{transform:none}
   </div>
 </section>
 
-<section class="paper-results">
-  <div class="container">
-    <div class="section-head reveal">
-      <div class="section-eyebrow">Paper Results — Honest Numbers</div>
-      <h2>What paper trading actually produced</h2>
-    </div>
-    <div class="paper-wrap reveal">
-      <div class="paper-card">
-        <div class="paper-stat"><b data-n="28">28</b></div>
-        <div class="paper-label">SOL funding carry trades</div>
-      </div>
-      <div class="paper-card">
-        <div class="paper-stat"><b data-n="13.6" data-p="+" data-s="%" data-d="1">+13.6%</b></div>
-        <div class="paper-label">SOL net, after slippage + fees</div>
-      </div>
-      <div class="paper-card">
-        <div class="paper-stat"><b data-n="135">135</b></div>
-        <div class="paper-label">Meme satellite entries</div>
-      </div>
-      <div class="paper-card">
-        <div class="paper-stat"><b data-n="135">135</b></div>
-        <div class="paper-label">Meme satellite exits</div>
-      </div>
-      <div class="paper-card">
-        <div class="paper-stat"><b data-n="67.72" data-p="+">+$67.72</b></div>
-        <div class="paper-label">Meme net realized paper result</div>
-      </div>
-      <div class="paper-card">
-        <div class="paper-stat"><b data-n="0" data-p="$">$0</b></div>
-        <div class="paper-label">Real capital at risk</div>
-      </div>
-    </div>
-    <div class="paper-note reveal">
-      <p><b>Paper results, not live trading.</b> These are simulated runs against real market data. No real capital was ever at risk. Paper results show what the strategy would have done — they are not a promise of what live trading would do. Live results can be worse, better, or nothing like paper.</p>
-    </div>
-  </div>
-</section>
+
 
 <section class="ledger">
   <div class="container">
@@ -920,9 +951,9 @@ h2.in .w span{transform:none}
         <p class="road-desc">Daily loss caps, position limits, confidence floors — the robot can't change them, even if it wants to. Every decision is written to a public ledger before any trade happens.</p>
       </div>
       <div class="road-card">
-        <div class="road-tag">One strategy cleared the gate</div>
+        <div class="road-tag">Paper validation</div>
         <div class="road-title">SOL funding carry</div>
-        <p class="road-desc">28 paper trades, +13.6% net after fees. First strategy to pass the testing bar. More strategies enter the pipeline as they clear the same bar.</p>
+        <p class="road-desc">See the funding trader’s saved record above for closed trades and realized results.</p>
       </div>
       <div class="road-card">
         <div class="road-tag">In research — paper only</div>
@@ -1013,7 +1044,7 @@ h2.in .w span{transform:none}
       </div>
       <div class="faq-item">
         <button class="faq-q"><span>Is the code open source?</span><span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span></button>
-        <div class="faq-a"><p>Yes. The decision logic, the safety limits, the contracts and all 1,600+ automated checks are public on <a href="https://github.com/Henoch4/Tars" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline;">GitHub</a>. You don't have to take our word for any of this; you can check it yourself.</p></div>
+        <div class="faq-a"><p>Yes. The decision logic, the safety limits, the contracts and all automated checks are public on <a href="https://github.com/Henoch4/Tars" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline;">GitHub</a>. You don't have to take our word for any of this; you can check it yourself.</p></div>
       </div>
     </div>
   </div>
@@ -1028,7 +1059,7 @@ h2.in .w span{transform:none}
         <a class="btn-pill" href="https://x.com/tarstrade" target="_blank" rel="noopener" style="background:var(--panel-dark-ink);color:var(--panel-dark-bg);text-decoration:none;">Follow @tarstrade</a>
         <a class="btn-pill ghost" href="https://github.com/Henoch4/Tars" target="_blank" rel="noopener" style="background:transparent;color:var(--panel-dark-ink);border:1px solid rgba(241,240,235,0.3);text-decoration:none;">Star on GitHub</a>
       </div>
-      <div class="final-note">1,600+ AUTOMATED CHECKS PASS TODAY. NOTHING HERE TOUCHES REAL MONEY UNTIL THE VAULT SHIPS.</div>
+      <div class="final-note">PAPER RESULTS ARE SIMULATED. DEPOSITS ARE CLOSED.</div>
     </div>
   </div>
 </section>
@@ -1053,7 +1084,7 @@ h2.in .w span{transform:none}
           <a href="#paths">What it does</a>
           <a href="#binder">Safety rules</a>
           <a href="#faq">FAQ</a>
-          <a href="/dashboard">Live dashboard</a>
+          <a href="/dashboard">Operator dashboard</a>
           <a href="/depositor">Vault UI</a>
         </div>
         <div class="footer-col">
@@ -1281,7 +1312,7 @@ window.addEventListener('scroll',function(){
 var io=new IntersectionObserver(function(es){
   es.forEach(function(e){
     if(e.isIntersecting){
-      var idx=Array.prototype.indexOf.call(e.parentElement.children,e.target);
+      var idx=Array.prototype.indexOf.call(e.target.parentElement.children,e.target);
       e.target.style.setProperty('--dl',(idx*90)+'ms');
       e.target.classList.add('in');
       io.unobserve(e.target);
@@ -1314,8 +1345,8 @@ function statCount(b){
     if(k<1)requestAnimationFrame(f)}
   requestAnimationFrame(f);
 }
-function bootFinish(){bootTimers.forEach(clearTimeout);bootTimers=[];boot.classList.add("out");document.body.classList.remove("booting");document.body.classList.add("ready");setTimeout((function(){boot.style.display="none";$$('.paper-stat b').forEach(function(b){statCount(b);});}),900);}
-function bootRun(){document.body.classList.remove("ready");document.body.classList.add("booting");boot.classList.remove("out");$$('.paper-stat b').forEach(function(b){b.dataset.done='';b.classList.add('sk');b.textContent=b.dataset.ph||(b.dataset.ph=b.textContent)});bootLines.forEach(function(l){l.classList.remove("on","ok")});bootBar.style.transform="scaleX(0)";bootLines.forEach(function(l,i){bootTimers.push(setTimeout(function(){l.classList.add("on");bootBar.style.transform="scaleX("+((i+1)/bootLines.length)+")"},300+i*380));bootTimers.push(setTimeout(function(){l.classList.add("ok")},300+i*380+260));});bootTimers.push(setTimeout(bootFinish,300+bootLines.length*380+520));}
+function bootFinish(){clearTimeout(window.__introFallbackTimer);bootTimers.forEach(clearTimeout);bootTimers=[];boot.classList.add("out");document.getElementById("skip").style.display="none";document.body.classList.remove("booting");document.body.classList.add("ready");setTimeout((function(){boot.style.display="none";$$('.paper-stat b').forEach(function(b){statCount(b);});}),900);}
+function bootRun(){clearTimeout(window.__introFallbackTimer);document.body.classList.remove("ready");document.body.classList.add("booting");boot.style.display="grid";document.getElementById("skip").style.display="";boot.classList.remove("out");$$('.paper-stat b').forEach(function(b){b.dataset.done='';b.classList.add('sk');b.textContent=b.dataset.ph||(b.dataset.ph=b.textContent)});bootLines.forEach(function(l){l.classList.remove("on","ok")});bootBar.style.transform="scaleX(0)";bootLines.forEach(function(l,i){bootTimers.push(setTimeout(function(){l.classList.add("on");bootBar.style.transform="scaleX("+((i+1)/bootLines.length)+")"},300+i*380));bootTimers.push(setTimeout(function(){l.classList.add("ok")},300+i*380+260));});bootTimers.push(setTimeout(bootFinish,300+bootLines.length*380+520));}
 var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 document.getElementById("skip").onclick=bootFinish;
 document.getElementById("replay").onclick=function(){scrollTo(0,0);bootRun();};
